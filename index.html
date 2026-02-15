@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Ultimate Voice & Text Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    color:white;
+}
+.container{
+    width:420px;
+    padding:25px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(12px);
+    text-align:center;
+}
+input{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    border-radius:8px;
+    border:none;
+    font-size:16px;
+}
+button{
+    width:100%;
+    padding:12px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    font-weight:bold;
+    cursor:pointer;
+    font-size:15px;
+}
+.voice{background:#00c6ff;}
+.calc{background:#4caf50;}
+#result{margin-top:15px;font-size:22px;}
+#heard{margin-top:8px;font-size:14px;color:#ddd;}
+.history{
+    margin-top:15px;
+    max-height:120px;
+    overflow-y:auto;
+    font-size:13px;
+}
+.history div{
+    border-bottom:1px solid rgba(255,255,255,0.2);
+    padding:4px 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>🎤 Voice & Text Calculator</h1>
+
+<input type="text" id="textInput" placeholder="Type: 5 + 3 or five plus three">
+<button class="calc" onclick="calculateText()">Calculate</button>
+<button class="voice" onclick="startListening()">Start Voice</button>
+
+<div id="heard"></div>
+<div id="result"></div>
+<div class="history" id="history"></div>
+</div>
+
+<script>
+
+const numberWords = {
+zero:0, one:1, two:2, three:3, four:4, five:5,
+six:6, seven:7, eight:8, nine:9, ten:10,
+eleven:11, twelve:12, thirteen:13, fourteen:14,
+fifteen:15, sixteen:16, seventeen:17,
+eighteen:18, nineteen:19, twenty:20,
+thirty:30, forty:40, fifty:50,
+sixty:60, seventy:70, eighty:80, ninety:90,
+hundred:100
+};
+
+function convertWords(text){
+    return text.replace(/\b[a-z]+\b/g, function(word){
+        return numberWords[word] !== undefined ? numberWords[word] : word;
+    });
+}
+
+function normalize(command){
+    command = command.toLowerCase();
+
+    command = convertWords(command);
+
+    command = command
+        .replace(/\+/g," plus ")
+        .replace(/-/g," minus ")
+        .replace(/\*/g," multiply ")
+        .replace(/x/g," multiply ")
+        .replace(/\//g," divide ")
+        .replace("multiplied by","multiply")
+        .replace("divided by","divide")
+        .replace("into","multiply");
+
+    return command;
+}
+
+function calculateLogic(command){
+
+    let numbers = command.match(/-?\d+(\.\d+)?/g);
+    if(!numbers) return "Invalid input";
+
+    let num1 = parseFloat(numbers[0]);
+    let num2 = numbers[1] ? parseFloat(numbers[1]) : null;
+
+    if(command.includes("square root"))
+        return Math.sqrt(num1).toFixed(2);
+
+    if(command.includes("power"))
+        return Math.pow(num1,num2);
+
+    if(command.includes("percent"))
+        return (num1/100)*num2;
+
+    if(command.includes("plus"))
+        return num1 + num2;
+
+    if(command.includes("minus"))
+        return num1 - num2;
+
+    if(command.includes("multiply"))
+        return num1 * num2;
+
+    if(command.includes("divide"))
+        return num2 !== 0 ? num1 / num2 : "Cannot divide by zero";
+
+    return "Operation not supported";
+}
+
+function calculateText(){
+    let input = document.getElementById("textInput").value;
+    let normalized = normalize(input);
+    let result = calculateLogic(normalized);
+
+    document.getElementById("result").innerHTML = "Answer: " + result;
+    addHistory(input + " = " + result);
+}
+
+function startListening(){
+    const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    recognition.lang = "en-US";
+    recognition.start();
+
+    recognition.onresult = function(event){
+        let command = event.results[0][0].transcript;
+        document.getElementById("heard").innerHTML = "You said: " + command;
+
+        let normalized = normalize(command);
+        let result = calculateLogic(normalized);
+
+        document.getElementById("result").innerHTML = "Answer: " + result;
+        addHistory(command + " = " + result);
+        speak(result);
+    };
+}
+
+function speak(text){
+    let speech = new SpeechSynthesisUtterance("The answer is " + text);
+    speech.lang="en-US";
+    window.speechSynthesis.speak(speech);
+}
+
+function addHistory(entry){
+    let history=document.getElementById("history");
+    let div=document.createElement("div");
+    div.textContent=entry;
+    history.prepend(div);
+}
+
+</script>
+
+</body>
+</html>
